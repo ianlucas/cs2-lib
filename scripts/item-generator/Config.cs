@@ -47,6 +47,11 @@ public static partial class Config
         "build"
     );
 
+    // The longest side, in texels, of a texture in the reduced copies of `textures/` and of the
+    // agents in `models/`, and the name of the folder they are published under. See
+    // AssetProcessor.PublishReducedCopies.
+    public const int ReducedTextureSize = 512;
+
     public const string ItemIdsJsonPath = "scripts/data/items-ids.json";
     public const string ItemsJsonPath = "scripts/data/items.json";
     public const string ItemsTsPath = "src/items.ts";
