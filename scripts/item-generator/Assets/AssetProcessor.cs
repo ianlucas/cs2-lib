@@ -50,6 +50,9 @@ public static partial class AssetProcessor
         }
 
         ApplyAssetRenames(ctx);
+
+        if (ctx.Mode == ItemGeneratorMode.Full)
+            PublishReducedCopies(ctx);
     }
 
     private static async Task ProcessImages(ItemGeneratorContext ctx)
