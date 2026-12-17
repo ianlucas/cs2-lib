@@ -28,6 +28,23 @@ public static partial class Souvenirs
         [5] = ["dhw2014_dhw_foil"],
     };
 
+    // A crafted souvenir takes the map of any completed match, but the schema has no event's map
+    // pool. Highlight reels name the maps of some matches, and only ship after the event, so the
+    // pool of a crafted event is listed here: PGL Singapore 2026 (Liquipedia).
+    private static readonly Dictionary<int, string[]> CraftedEventMaps = new()
+    {
+        [27] =
+        [
+            "de_ancient",
+            "de_anubis",
+            "de_cache",
+            "de_dust2",
+            "de_inferno",
+            "de_mirage",
+            "de_nuke",
+        ],
+    };
+
     public static bool IsPackage(ItemGeneratorContext ctx, KVObject item)
     {
         return GetPrefabChain(ctx, item).Any(prefab => prefab.Name == PackagePrefab);
@@ -148,6 +165,7 @@ public static partial class Souvenirs
             mapStickerIdsByEvent[eventId] = ctx
                 .HighlightReels.Values.Where(reel => reel.EventId == eventId)
                 .Select(reel => reel.Map)
+                .Concat(CraftedEventMaps.GetValueOrDefault(eventId, []))
                 .Distinct()
                 .Select(mapName => FindMapSticker(ctx, mapName, eventId)?.Id)
                 .OfType<int>();
