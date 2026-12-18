@@ -44,6 +44,14 @@ function isDifferent(a: any, b: any) {
     return a !== b;
 }
 
+const itemIdArrayProperties = new Set<string>([
+    "contentIds",
+    "keyIds",
+    "souvenirHighlightIds",
+    "specialIds",
+    "teamStickerIds"
+] satisfies (keyof CS2Item)[]);
+
 function isPrimitiveArray(value: any): value is (string | number)[] {
     return Array.isArray(value) && value.every((item) => typeof item === "string" || typeof item === "number");
 }
@@ -75,11 +83,12 @@ function getPropChanges(
     const after: any = {};
     const arrayChanges: string[] = [];
 
-    // Properties like `contentIds`/`specialIds`/`keyIds` hold item ids. Diff them by the referenced
-    // item's name so that an internal id change for the same item (e.g. a different Doppler
-    // phase id that still exists in items.json) isn't reported as removed + added.
-    const resolveRefs = (values: (string | number)[], names?: Record<string, { name?: string }>) =>
-        names !== undefined && values.every((value) => typeof value === "number")
+    // Properties in `itemIdArrayProperties` hold item ids. Diff them by the referenced item's name
+    // so that an internal id change for the same item (e.g. a different Doppler phase id that
+    // still exists in items.json) isn't reported as removed + added. Other numeric arrays (e.g.
+    // `souvenirEventIds`) are not item ids and are diffed as-is.
+    const resolveRefs = (property: string, values: (string | number)[], names?: Record<string, { name?: string }>) =>
+        names !== undefined && itemIdArrayProperties.has(property) && values.every((value) => typeof value === "number")
             ? values.map((id) => names[id]?.name ?? id)
             : values;
 
@@ -87,8 +96,8 @@ function getPropChanges(
     // before/after arrays (e.g. container `specialIds`/`contentIds` can hold hundreds of ids).
     const addArrayDelta = (property: string, localValue: any, repoValue: any) => {
         const { added, removed } = getArrayDelta(
-            resolveRefs(Array.isArray(localValue) ? localValue : [], localNames),
-            resolveRefs(Array.isArray(repoValue) ? repoValue : [], repoNames)
+            resolveRefs(property, Array.isArray(localValue) ? localValue : [], localNames),
+            resolveRefs(property, Array.isArray(repoValue) ? repoValue : [], repoNames)
         );
         if (added.length === 0 && removed.length === 0) return;
         let block = `**${property}**\n\n`;
