@@ -41,4 +41,4 @@ CS2Economy.load({
 
 ### Reduced textures
 
-Every file in `/textures/` also has a copy with the same name in `/textures/512/`, with no side larger than 512 texels. The same applies to each agent's model: `/models/<name>.glb` has a copy at `/models/512/<name>.glb`, with its embedded textures capped at 512 and the same mesh. Use these copies when you never draw a texture larger than 512, by changing the folder in the URL.
+Every file in `/textures/` also has a copy with the same name in `/textures/512/`, with no side larger than 512 texels. The same applies to each agent's model: `/models/<name>.glb` has a copy at `/models/512/<name>.glb`, with its embedded textures capped at 512 and the same mesh. The `256` folders hold the same copies capped at 256. Use these copies when you never draw a texture larger than that, by changing the folder in the URL.

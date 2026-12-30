@@ -10,11 +10,14 @@ using static ItemGenerator.Logging;
 namespace ItemGenerator;
 
 // The reduced copies: every published texture, and every agent's .glb, again under a folder named
-// after Config.ReducedTextureSize, with no texture side above it. They are for pages that never
+// after each of Config.ReducedTextureSizes, with no texture side above it. They are for pages that never
 // draw a texture larger than that, which then download no more than they draw.
 //
-//   textures/<name>        -> textures/512/<name>
-//   models/<agent>.glb     -> models/512/<agent>.glb
+//   textures/<name>        -> textures/512/<name>        -> textures/256/<name>
+//   models/<agent>.glb     -> models/512/<agent>.glb     -> models/256/<agent>.glb
+//
+// Only the largest set is made from the published files. Each one after it is made from the set
+// before, which decodes many times faster, so it adds little to a run.
 //
 // A copy keeps its source's name, so a consumer finds it by changing the folder alone. It is made
 // from the published file, not from the source PNG, so one rule covers the textures and agents this
@@ -26,7 +29,6 @@ public static partial class AssetProcessor
 {
     private static void PublishReducedCopies(ItemGeneratorContext ctx)
     {
-        var folder = Config.ReducedTextureSize.ToString();
         var agentModels = ctx
             .Items.Values.Where(item => item.Type == CS2ItemType.Agent && item.ModelPath != null)
             .Select(item => item.ModelPath!)
@@ -34,6 +36,17 @@ public static partial class AssetProcessor
             .Order(StringComparer.Ordinal)
             .ToList();
 
+        int? from = null;
+        foreach (var size in Config.ReducedTextureSizes)
+        {
+            PublishReducedCopiesAt(size, from, agentModels);
+            from = size;
+        }
+    }
+
+    private static void PublishReducedCopiesAt(int size, int? from, List<string> agentModels)
+    {
+        var folder = size.ToString();
         var texturesDir = Path.Combine(Config.OutputDir, "textures");
         var modelsDir = Path.Combine(Config.OutputDir, "models");
         var textures = Directory.GetFiles(texturesDir).Select(Path.GetFileName).ToList();
@@ -49,7 +62,8 @@ public static partial class AssetProcessor
                 new
                 {
                     outputDir = Config.OutputDir,
-                    size = Config.ReducedTextureSize,
+                    size,
+                    from = from?.ToString(),
                     agentModels,
                 }
             )

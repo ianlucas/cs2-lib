@@ -35,16 +35,16 @@ public static class CdnUploader
         var uploadCount = 0;
 
         foreach (
-            var folder in new[]
-            {
-                "animations",
-                "images",
-                "materials",
-                "textures",
-                $"textures/{Config.ReducedTextureSize}",
-                "models",
-                $"models/{Config.ReducedTextureSize}",
-            }
+            var folder in (string[])
+                [
+                    "animations",
+                    "images",
+                    "materials",
+                    "textures",
+                    .. Config.ReducedTextureSizes.Select(size => $"textures/{size}"),
+                    "models",
+                    .. Config.ReducedTextureSizes.Select(size => $"models/{size}"),
+                ]
         )
         {
             var existingFiles = new HashSet<string>();
