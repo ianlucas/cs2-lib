@@ -5,8 +5,8 @@
 
 /**
  * Shrinks a published WebP, or the WebPs a published .glb embeds, so that no side is larger than a
- * cap. Used by item-generator-512.ts to make the `512/` copies of `textures/` and of the agents in
- * `models/`.
+ * cap. Used by item-generator-512.ts to make the `512/` and `256/` copies of `textures/` and of the agents
+ * in `models/`.
  *
  * - Each channel is area-averaged on its own. The image is decoded to raw pixels first, because
  *   sharp's own resize premultiplies RGB by alpha, and shaders read the RGB under transparent

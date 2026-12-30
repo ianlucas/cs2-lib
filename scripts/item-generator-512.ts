@@ -4,15 +4,20 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * Makes the `512/` copies of the published files, for pages that never draw a texture larger than
- * 512 texels a side. Invoked once per run by the C# item-generator (AssetProcessor.Publish512Copies)
- * with a JSON spec, after every texture and model has its final name.
+ * Makes the reduced copies of the published files, for pages that never draw a texture larger than
+ * a size: `512/` and `256/`. Invoked once per size by the C# item-generator
+ * (AssetProcessor.PublishReducedCopies) with a JSON spec, after every texture and model has its final
+ * name. For `512/`:
  *
  * - `textures/<name>` -> `textures/512/<name>`: a WebP whose longer side is above 512 is shrunk
  *   (see item-generator-shrink.ts); any other file is copied as it is.
  * - `models/<agent>.glb` -> `models/512/<agent>.glb`: the embedded textures are shrunk the same
  *   way, and the mesh bytes stay identical. Only agents embed their textures, so only agents get a
  *   copy.
+ *
+ * A size may be made from the copies of a larger one, named by the spec's `from`, which decode many
+ * times faster than the originals: `256/` is made from `512/`, whose sides are twice as long, so the
+ * area average of the average is the area average of the original.
  *
  * A copy that already exists is kept: a file's name carries the hash of its bytes, so the same
  * name always means the same source.
@@ -28,6 +33,8 @@ interface Spec {
     outputDir: string;
     /** The longest side, in texels, of a texture in the copies, and the copies' folder name. */
     size: number;
+    /** The folder of the copies these are made from, instead of the published files themselves. */
+    from?: string;
     /** Each agent's `.glb`, as published: `/models/<name>.glb`. */
     agentModels: string[];
 }
@@ -43,18 +50,23 @@ const folder = String(spec.size);
 const jobs: { src: string; dest: string; kind: "texture" | "model" }[] = [];
 
 const texturesDir = join(spec.outputDir, "textures");
-for (const entry of await readdir(texturesDir, { withFileTypes: true })) {
+const modelsDir = join(spec.outputDir, "models");
+const from = spec.from ?? "";
+for (const entry of await readdir(join(texturesDir, from), { withFileTypes: true })) {
     if (!entry.isFile()) continue;
-    jobs.push({ src: join(texturesDir, entry.name), dest: join(texturesDir, folder, entry.name), kind: "texture" });
+    jobs.push({
+        src: join(texturesDir, from, entry.name),
+        dest: join(texturesDir, folder, entry.name),
+        kind: "texture"
+    });
 }
 for (const model of new Set(spec.agentModels)) {
     const name = basename(model);
-    const src = join(spec.outputDir, "models", name);
-    jobs.push({ src, dest: join(spec.outputDir, "models", folder, name), kind: "model" });
+    jobs.push({ src: join(modelsDir, from, name), dest: join(modelsDir, folder, name), kind: "model" });
 }
 
 await mkdir(join(texturesDir, folder), { recursive: true });
-await mkdir(join(spec.outputDir, "models", folder), { recursive: true });
+await mkdir(join(modelsDir, folder), { recursive: true });
 
 async function exists(path: string): Promise<boolean> {
     return stat(path).then(

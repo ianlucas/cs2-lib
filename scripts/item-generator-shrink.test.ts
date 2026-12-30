@@ -145,3 +145,13 @@ test("returns a .glb with no image above the cap as it is", async () => {
     const { glb } = await agentGlb();
     expect(await shrinkGlbImages(glb, 1024)).toBe(glb);
 });
+
+test("averages a copy of a copy as the original", async () => {
+    const webp = await packedWebp(1024, 1024);
+    const raw = async (bytes: Uint8Array) => sharp(bytes).ensureAlpha().raw().toBuffer();
+    const direct = await raw(await shrinkImage(webp, 256));
+    const chained = await raw(await shrinkImage(await shrinkImage(webp, 512), 256));
+    expect(chained.length).toBe(direct.length);
+    // Each step rounds, by half a value at most.
+    for (let i = 0; i < direct.length; i++) expect(Math.abs(chained[i]! - direct[i]!)).toBeLessThanOrEqual(1);
+});
